@@ -25,6 +25,12 @@ npm start          # http://localhost:4200
 Le fond de carte vient d'OpenFreeMap (`src/app/maps/shared/map-config.ts`) ; remplace
 `style` par ton propre style si besoin.
 
+## Déploiement (GitHub Pages)
+
+`.github/workflows/deploy.yml` construit l'app avec `--base-href /<nom-du-dépôt>/` et la publie
+sur GitHub Pages à chaque push sur `main` (ou à la main depuis l'onglet *Actions*).
+Prérequis, une seule fois : *Settings → Pages → Source* = **GitHub Actions**.
+
 ## Données
 
 `public/data/events.geojson` (3000 points) est généré par :
