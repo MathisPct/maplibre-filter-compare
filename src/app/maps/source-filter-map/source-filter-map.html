@@ -10,7 +10,8 @@
   </dl>
   <p class="note">
     Chaque changement de filtre supprime la source et sa couche, puis les recrée avec tout le
-    jeu de données. Pour afficher un nombre de résultats, il faudrait refaire le filtre en JS.
+    jeu de données. La carte ne sait pas quels points elle a retenus : la liste à droite
+    refait donc le même filtre en JS.
   </p>
 </section>
 
@@ -20,6 +21,7 @@
   [center]="config.center"
   (mapLoad)="onMapLoad($event)"
   (idle)="onIdle()"
+  (moveEnd)="publishBounds()"
 >
   <!--
     `data` est l'objet déjà chargé (pas d'URL : pas de nouvelle requête au refresh).

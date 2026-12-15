@@ -1,12 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { Approach, EventsStore } from './core/events.store';
+import { EventsInView } from './events-in-view/events-in-view';
 import { FiltersPanel } from './filters-panel/filters-panel';
 import { DataFilterMap } from './maps/data-filter-map/data-filter-map';
 import { SourceFilterMap } from './maps/source-filter-map/source-filter-map';
 
 @Component({
   selector: 'app-root',
-  imports: [FiltersPanel, SourceFilterMap, DataFilterMap],
+  imports: [FiltersPanel, SourceFilterMap, DataFilterMap, EventsInView],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

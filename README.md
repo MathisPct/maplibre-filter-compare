@@ -15,6 +15,15 @@ affichée avec `mgl-markers-for-clusters`. Les deux cartes reçoivent les mêmes
 Le bandeau en haut à gauche de chaque carte affiche : durée jusqu'au `idle` suivant,
 nombre de fois où la source a été recréée, et (B) durée du filtrage JS et nombre de points.
 
+## Événements dans la vue
+
+Le panneau de droite liste les événements filtrés dont la position est dans l'emprise visible,
+et les IDs qu'on enverrait à la requête de la liste. Le calcul se fait en JS dans
+`EventsStore.eventsInView` : filtre JS (le même que la carte B) puis `bounds.contains(...)`
+avec l'emprise publiée par la carte au chargement et à chaque `moveEnd`.
+On ne passe pas par la carte (`queryRenderedFeatures` + `getClusterLeaves`) : avec des clusters,
+le résultat serait approximatif aux bords et asynchrone.
+
 ## Lancer
 
 ```bash
@@ -54,6 +63,7 @@ src/app/
     event-filters.ts      état des filtres + les 2 implémentations (JS et expression)
     events.store.ts       données (httpResource), filtres, approche choisie
   filters-panel/          panneau de filtres pliable
+  events-in-view/         liste des événements filtrés visibles + IDs
   maps/
     shared/               classe de base (popup, zoom cluster, mesures), marqueurs, styles
     source-filter-map/    approche A

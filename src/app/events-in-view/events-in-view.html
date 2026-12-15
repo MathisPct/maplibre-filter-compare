@@ -1,0 +1,39 @@
+<header class="head">
+  <h2>Dans la vue</h2>
+  <p class="count">
+    <strong>{{ store.eventsInView().length }}</strong> événement{{ store.eventsInView().length > 1 ? 's' : '' }}
+    <span class="muted">sur {{ store.filtered().collection.features.length }} filtrés</span>
+  </p>
+  <details class="ids">
+    <summary>IDs envoyés à la requête de la liste</summary>
+    <code>{{ idsPreview() }}</code>
+  </details>
+</header>
+
+@if (store.eventsInView().length === 0) {
+  <p class="empty">Aucun événement dans cette zone. Dézoome ou modifie les filtres.</p>
+} @else {
+  <ul class="list">
+    @for (f of shown(); track f.properties.id) {
+      <li>
+        <button type="button" class="item" (click)="focus(f)">
+          <span class="bar" [style.background]="categoryById[f.properties.category].color" aria-hidden="true"></span>
+          <span class="body">
+            <span class="title">{{ f.properties.title }}</span>
+            <span class="meta">
+              {{ categoryById[f.properties.category].label }} ·
+              {{ formatDate(f.properties.start) }}
+              @if (f.properties.end !== f.properties.start) {
+                → {{ formatDate(f.properties.end) }}
+              }
+              <span class="id">#{{ f.properties.id }}</span>
+            </span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (hiddenCount()) {
+    <p class="more">+ {{ hiddenCount() }} autres (zoome pour affiner)</p>
+  }
+}

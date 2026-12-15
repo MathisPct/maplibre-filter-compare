@@ -22,6 +22,7 @@
   [center]="config.center"
   (mapLoad)="onMapLoad($event)"
   (idle)="onIdle()"
+  (moveEnd)="publishBounds()"
 >
   <!-- Changer `data` déclenche simplement source.setData(...) dans ngx-maplibre-gl. -->
   <mgl-geojson-source

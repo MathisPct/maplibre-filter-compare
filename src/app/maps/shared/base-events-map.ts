@@ -1,6 +1,7 @@
-import { Directive, Signal, effect, input, signal, untracked } from '@angular/core';
+import { Directive, Signal, effect, inject, input, signal, untracked } from '@angular/core';
 import type { GeoJSONSource, Map as MaplibreMap, MapGeoJSONFeature, Offset, Source } from 'maplibre-gl';
 import { EventFilters } from '../../core/event-filters';
+import { EventsStore } from '../../core/events.store';
 import { CATEGORY_BY_ID, EVENTS_SOURCE_ID, EventCollection, EventProperties } from '../../core/event.model';
 import { MAP_CONFIG } from './map-config';
 
@@ -19,6 +20,7 @@ export abstract class BaseEventsMap {
   readonly events = input.required<EventCollection>();
   readonly filters = input.required<EventFilters>();
 
+  private readonly store = inject(EventsStore);
   protected readonly config = MAP_CONFIG;
   protected readonly sourceId = EVENTS_SOURCE_ID;
   protected readonly categoryById = CATEGORY_BY_ID;
@@ -59,10 +61,29 @@ export abstract class BaseEventsMap {
         this.selected.set(null);
       });
     });
+
+    // Clic dans la liste : centre la carte sur l'événement, assez près pour sortir des clusters.
+    effect(() => {
+      const feature = this.store.focus();
+      const map = this.map;
+      if (!feature || !map) return;
+      const lngLat = feature.geometry.coordinates as [number, number];
+      map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), this.config.clusterMaxZoom + 1) });
+      untracked(() => {
+        this.selected.set({ lngLat, properties: feature.properties });
+        this.store.focus.set(null);
+      });
+    });
   }
 
   protected onMapLoad(map: MaplibreMap): void {
     this.map = map;
+    this.publishBounds();
+  }
+
+  /** Branché sur (moveEnd) : pan, zoom, rotation, et aussi les easeTo du zoom sur cluster. */
+  protected publishBounds(): void {
+    if (this.map) this.store.viewBounds.set(this.map.getBounds());
   }
 
   protected onIdle(): void {

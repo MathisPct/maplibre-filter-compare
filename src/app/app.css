@@ -36,8 +36,17 @@ h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
 
 .map-area {
   position: relative;
+  display: flex;
   flex: 1;
   min-height: 0;
+}
+.map { position: relative; flex: 1; min-width: 0; }
+.side { flex: 0 0 22rem; }
+
+@media (max-width: 800px) {
+  .map-area { flex-direction: column; }
+  .map { flex: 1 1 60%; }
+  .side { flex: 1 1 40%; border-left: 0; border-top: 1px solid var(--border); }
 }
 
 .status { margin: 0; padding: 2rem; text-align: center; color: var(--muted); }

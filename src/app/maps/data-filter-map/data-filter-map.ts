@@ -1,4 +1,4 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import {
   ControlComponent,
   GeoJSONSourceComponent,
@@ -9,8 +9,7 @@ import {
   PointDirective,
   PopupComponent,
 } from '@maplibre/ngx-maplibre-gl';
-import { createEventPredicate } from '../../core/event-filters';
-import { EventCollection } from '../../core/event.model';
+import { EventsStore } from '../../core/events.store';
 import { BaseEventsMap } from '../shared/base-events-map';
 import { ClusterBubble } from '../shared/cluster-bubble';
 import { EventPin } from '../shared/event-pin';
@@ -37,15 +36,8 @@ import { EventPin } from '../shared/event-pin';
   styleUrl: '../shared/events-map.css',
 })
 export class DataFilterMap extends BaseEventsMap {
-  protected readonly filtered = computed(() => {
-    const t0 = performance.now();
-    const matches = createEventPredicate(this.filters());
-    const collection: EventCollection = {
-      type: 'FeatureCollection',
-      features: this.events().features.filter((f) => matches(f.properties)),
-    };
-    return { collection, ms: performance.now() - t0 };
-  });
+  /** Le filtrage JS vit dans le store : la liste « dans la vue » en a besoin aussi. */
+  protected readonly filtered = inject(EventsStore).filtered;
 
   protected readonly filterMs = computed(() => this.filtered().ms.toFixed(1));
   readonly visibleCount = computed(() => this.filtered().collection.features.length);
