@@ -33,6 +33,9 @@
     [clusterMaxZoom]="config.clusterMaxZoom"
   />
 
+  <!-- Couche invisible sur laquelle on lit les points visibles (queryRenderedFeatures). -->
+  <mgl-layer [id]="probeLayerId" type="circle" [source]="sourceId" [paint]="probePaint" />
+
   <mgl-control mglNavigation position="top-right" />
 
   <mgl-markers-for-clusters

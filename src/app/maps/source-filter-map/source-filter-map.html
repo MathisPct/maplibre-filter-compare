@@ -10,8 +10,8 @@
   </dl>
   <p class="note">
     Chaque changement de filtre supprime la source et sa couche, puis les recrée avec tout le
-    jeu de données. La carte ne sait pas quels points elle a retenus : la liste à droite
-    refait donc le même filtre en JS.
+    jeu de données. Le nombre total de points retenus n'est pas connu sans refaire le filtre
+    en JS ; la liste à droite, elle, lit les points visibles dans la carte.
   </p>
 </section>
 
@@ -35,6 +35,9 @@
     [clusterRadius]="config.clusterRadius"
     [clusterMaxZoom]="config.clusterMaxZoom"
   />
+
+  <!-- Couche invisible sur laquelle on lit les points visibles (queryRenderedFeatures). -->
+  <mgl-layer [id]="probeLayerId" type="circle" [source]="sourceId" [paint]="probePaint" />
 
   <mgl-control mglNavigation position="top-right" />
 

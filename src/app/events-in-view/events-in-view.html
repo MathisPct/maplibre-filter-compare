@@ -1,20 +1,39 @@
 <header class="head">
   <h2>Dans la vue</h2>
-  <p class="count">
-    <strong>{{ store.eventsInView().length }}</strong> événement{{ store.eventsInView().length > 1 ? 's' : '' }}
-    <span class="muted">sur {{ store.filtered().collection.features.length }} filtrés</span>
+  @if (store.mapIds(); as read) {
+    <p class="count">
+      <strong>{{ read.ids.length }}</strong> point{{ read.ids.length > 1 ? 's' : '' }} lu{{ read.ids.length > 1 ? 's' : '' }} dans la carte
+      <span class="muted">en {{ read.ms.toFixed(1) }} ms</span>
+    </p>
+  } @else {
+    <p class="count muted">Lecture de la carte…</p>
+  }
+
+  <p class="check" [class.ok]="check().ok">
+    @if (check().ok) {
+      ✓ identique au calcul JS
+    } @else {
+      ≠ calcul JS : {{ check().missing.length }} manquant(s), {{ check().extra.length }} en trop
+    }
   </p>
+
   <details class="ids">
-    <summary>IDs envoyés à la requête de la liste</summary>
-    <code>{{ idsPreview() }}</code>
+    <summary>IDs envoyés au back</summary>
+    <code>GET /events?ids={{ idsPreview() }}</code>
   </details>
 </header>
 
-@if (store.eventsInView().length === 0) {
+@if (ids().length === 0) {
   <p class="empty">Aucun événement dans cette zone. Dézoome ou modifie les filtres.</p>
+} @else if (tooMany()) {
+  <p class="empty">Plus de {{ maxIds }} événements dans la vue : zoome pour afficher la liste.</p>
+} @else if (details.isLoading()) {
+  <p class="empty" aria-live="polite">Chargement des détails…</p>
+} @else if (details.error()) {
+  <p class="empty error">La requête au back a échoué.</p>
 } @else {
   <ul class="list">
-    @for (f of shown(); track f.properties.id) {
+    @for (f of details.value() ?? []; track f.properties.id) {
       <li>
         <button type="button" class="item" (click)="focus(f)">
           <span class="bar" [style.background]="categoryById[f.properties.category].color" aria-hidden="true"></span>
@@ -33,7 +52,4 @@
       </li>
     }
   </ul>
-  @if (hiddenCount()) {
-    <p class="more">+ {{ hiddenCount() }} autres (zoome pour affiner)</p>
-  }
 }

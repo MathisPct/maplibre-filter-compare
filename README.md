@@ -17,12 +17,20 @@ nombre de fois où la source a été recréée, et (B) durée du filtrage JS et 
 
 ## Événements dans la vue
 
-Le panneau de droite liste les événements filtrés dont la position est dans l'emprise visible,
-et les IDs qu'on enverrait à la requête de la liste. Le calcul se fait en JS dans
-`EventsStore.eventsInView` : filtre JS (le même que la carte B) puis `bounds.contains(...)`
-avec l'emprise publiée par la carte au chargement et à chaque `moveEnd`.
-On ne passe pas par la carte (`queryRenderedFeatures` + `getClusterLeaves`) : avec des clusters,
-le résultat serait approximatif aux bords et asynchrone.
+Le panneau de droite part de **ce que la carte affiche** :
+
+1. À chaque `idle` de la carte, `visibleIdsFromMap` (`src/app/maps/shared/visible-ids.ts`) lit
+   les IDs visibles : `queryRenderedFeatures` sur une couche invisible dédiée, élargi de
+   2 × `clusterRadius` px autour de l'écran, puis `getClusterLeaves` pour chaque cluster, et on ne
+   garde que les points dont la position est dans `map.getBounds()`.
+2. Ces IDs partent vers un faux back (`EventsApi.getByIds`, 200 ms de latence) qui renvoie le
+   détail de chaque événement. Au-delà de 200 IDs, la liste invite à zoomer.
+3. Contrôle : les mêmes IDs sont aussi calculés en JS (filtre + emprise, `EventsStore.idsInView`)
+   et le panneau affiche si les deux concordent.
+
+La marge et le filtrage par l'emprise sont nécessaires : sans marge, des points visibles regroupés
+dans un cluster centré hors écran manquent ; sans le filtrage, un cluster au bord apporte des
+points hors écran.
 
 ## Lancer
 

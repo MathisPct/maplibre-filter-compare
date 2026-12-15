@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import {
   ControlComponent,
   GeoJSONSourceComponent,
+  LayerComponent,
   MapComponent,
   MarkersForClustersComponent,
   ClusterPointDirective,
@@ -25,6 +26,7 @@ import { EventPin } from '../shared/event-pin';
     ControlComponent,
     NavigationControlDirective,
     GeoJSONSourceComponent,
+    LayerComponent,
     MarkersForClustersComponent,
     PointDirective,
     ClusterPointDirective,

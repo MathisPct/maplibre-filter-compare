@@ -4,6 +4,7 @@ import { EventFilters } from '../../core/event-filters';
 import { EventsStore } from '../../core/events.store';
 import { CATEGORY_BY_ID, EVENTS_SOURCE_ID, EventCollection, EventProperties } from '../../core/event.model';
 import { MAP_CONFIG } from './map-config';
+import { visibleIdsFromMap } from './visible-ids';
 
 export interface SelectedEvent {
   lngLat: [number, number];
@@ -22,6 +23,9 @@ export abstract class BaseEventsMap {
 
   private readonly store = inject(EventsStore);
   protected readonly config = MAP_CONFIG;
+  /** Couche invisible dédiée à la lecture des IDs visibles (la nôtre, pas celle de mgl-markers-for-clusters). */
+  protected readonly probeLayerId = 'events-visible-ids-probe';
+  protected readonly probePaint = { 'circle-radius': 0, 'circle-opacity': 0 };
   protected readonly sourceId = EVENTS_SOURCE_ID;
   protected readonly categoryById = CATEGORY_BY_ID;
   /** Décalage de la popup selon le côté où MapLibre la place, pour ne pas couvrir l'épingle (30 px). */
@@ -50,6 +54,7 @@ export abstract class BaseEventsMap {
   private map?: MaplibreMap;
   private pendingSince: number | null = null;
   private knownSource?: Source;
+  private idsRun = 0;
 
   constructor() {
     effect(() => {
@@ -101,6 +106,23 @@ export abstract class BaseEventsMap {
       this.lastUpdateMs.set(Math.round(performance.now() - this.pendingSince));
       this.pendingSince = null;
     }
+
+    void this.collectVisibleIds(map);
+  }
+
+  /** `idle` = tuiles et clusters à jour pour la vue courante : on peut lire la carte. */
+  private async collectVisibleIds(map: MaplibreMap): Promise<void> {
+    const run = ++this.idsRun;
+    const t0 = performance.now();
+    const ids = await visibleIdsFromMap(map, {
+      layerId: this.probeLayerId,
+      sourceId: this.sourceId,
+      idProperty: 'id',
+      // Sans marge, des points visibles regroupés dans un cluster centré hors écran sont perdus.
+      marginPx: 2 * this.config.clusterRadius,
+    });
+    if (run !== this.idsRun) return; // un idle plus récent a pris le relais
+    this.store.mapIds.set({ ids, ms: performance.now() - t0 });
   }
 
   protected selectPoint(feature: MapGeoJSONFeature): void {

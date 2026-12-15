@@ -38,6 +38,16 @@ export class EventsStore {
     return { collection, ms: performance.now() - t0 };
   });
 
+  /**
+   * IDs des points visibles, lus dans la carte (voir visibleIdsFromMap) à chaque `idle`.
+   * Ne change que si la liste d'IDs change, pour ne pas relancer la requête de la liste.
+   */
+  readonly mapIds = signal<{ ids: number[]; ms: number } | null>(null, {
+    equal: (a, b) => sameIds(a?.ids, b?.ids),
+  });
+
+  // --- Contrôle : le même résultat calculé sans la carte (données JS + emprise). ---
+
   /** Emprise visible de la carte, mise à jour au chargement et à chaque fin de déplacement. */
   readonly viewBounds = signal<LngLatBounds | null>(null);
 
@@ -53,8 +63,8 @@ export class EventsStore {
   /** Événement choisi dans la liste : la carte se centre dessus et ouvre sa popup. */
   readonly focus = signal<EventFeature | null>(null);
 
-  /** Les identifiants à envoyer à la requête de la liste. */
-  readonly idsInView = computed(() => this.eventsInView().map((f) => f.properties.id));
+  /** Les mêmes IDs que mapIds, mais calculés en JS ; sert à vérifier la lecture depuis la carte. */
+  readonly idsInView = computed(() => this.eventsInView().map((f) => f.properties.id).sort((a, b) => a - b));
 
   updateFilters(patch: Partial<EventFilters>): void {
     this.filters.update((f) => ({ ...f, ...patch }));
@@ -63,4 +73,10 @@ export class EventsStore {
   resetFilters(): void {
     this.filters.set(DEFAULT_FILTERS);
   }
+}
+
+function sameIds(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((id, i) => id === b[i]);
 }

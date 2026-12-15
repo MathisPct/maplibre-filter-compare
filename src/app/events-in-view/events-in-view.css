@@ -15,6 +15,9 @@ h2 { margin: 0; font-size: 0.95rem; }
 .count { margin: 0.2rem 0 0.4rem; font-size: 0.85rem; }
 .muted { color: var(--muted); }
 
+.check { margin: 0 0 0.4rem; font-size: 0.78rem; font-weight: 600; color: #b45309; }
+.check.ok { color: #15803d; }
+
 .ids summary { font-size: 0.78rem; color: var(--accent); cursor: pointer; }
 .ids code {
   display: block;
@@ -54,5 +57,5 @@ h2 { margin: 0; font-size: 0.95rem; }
 .meta { font-size: 0.75rem; color: var(--muted); }
 .id { margin-left: 0.3rem; font-variant-numeric: tabular-nums; opacity: 0.8; }
 
-.empty, .more { margin: 0; padding: 1rem; font-size: 0.82rem; color: var(--muted); }
-.more { padding-top: 0.5rem; text-align: center; }
+.empty { margin: 0; padding: 1rem; font-size: 0.82rem; color: var(--muted); }
+.empty.error { color: #b91c1c; }
