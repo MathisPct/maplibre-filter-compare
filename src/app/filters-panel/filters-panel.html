@@ -1,0 +1,81 @@
+<section class="panel" [class.open]="open()">
+  <button
+    type="button"
+    class="panel-header"
+    [attr.aria-expanded]="open()"
+    aria-controls="filters-body"
+    (click)="open.set(!open())"
+  >
+    <span class="chevron" aria-hidden="true">▸</span>
+    <span class="title">Filtres</span>
+    @if (store.activeFilterCount(); as count) {
+      <span class="badge">{{ count }} actif{{ count > 1 ? 's' : '' }}</span>
+    }
+  </button>
+
+  @if (open()) {
+    <div id="filters-body" class="panel-body">
+      <label class="field text">
+        <span class="label">Recherche (titre, description)</span>
+        <input
+          type="search"
+          placeholder="ex. fete, marche de noel…"
+          [value]="textDraft()"
+          (input)="onTextInput($any($event.target).value)"
+        />
+      </label>
+
+      <div class="field dates">
+        <span class="label">Période</span>
+        <div class="date-row">
+          <label>
+            <span class="sr-only">Du</span>
+            <input
+              type="date"
+              [value]="store.filters().from ?? ''"
+              [max]="store.filters().to ?? ''"
+              (change)="onDateChange('from', $any($event.target).value)"
+            />
+          </label>
+          <span aria-hidden="true">→</span>
+          <label>
+            <span class="sr-only">Au</span>
+            <input
+              type="date"
+              [value]="store.filters().to ?? ''"
+              [min]="store.filters().from ?? ''"
+              (change)="onDateChange('to', $any($event.target).value)"
+            />
+          </label>
+        </div>
+      </div>
+
+      <fieldset class="field categories">
+        <legend class="label">
+          Catégories
+          <button type="button" class="link" (click)="setAllCategories(true)">tout</button>
+          <button type="button" class="link" (click)="setAllCategories(false)">aucune</button>
+        </legend>
+        <div class="chips">
+          @for (cat of categories; track cat.id) {
+            <label class="chip" [style.--chip-color]="cat.color">
+              <input
+                type="checkbox"
+                [checked]="isChecked(cat.id)"
+                (change)="toggleCategory(cat.id, $any($event.target).checked)"
+              />
+              <span class="dot" aria-hidden="true"></span>
+              {{ cat.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" class="secondary" (click)="reset()" [disabled]="!store.activeFilterCount()">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  }
+</section>

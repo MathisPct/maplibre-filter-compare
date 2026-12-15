@@ -1,0 +1,49 @@
+/* Styles communs aux deux cartes (référencés par chacune via styleUrl). */
+:host {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+mgl-map {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.stats {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  max-width: 22rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  font-size: 0.8rem;
+}
+.stats h2 {
+  margin: 0 0 0.3rem;
+  font-size: 0.85rem;
+}
+.stats dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 0.9rem;
+  margin: 0;
+}
+.stats dt { color: #64748b; }
+.stats dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.stats dd.warn { color: #b45309; }
+.stats .note {
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.popup h3 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+.popup .meta { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.4rem; font-size: 0.78rem; color: #475569; }
+.popup .tag { padding: 0.05rem 0.45rem; border-radius: 999px; color: #fff; font-weight: 600; }
+.popup p { margin: 0; font-size: 0.82rem; line-height: 1.4; }

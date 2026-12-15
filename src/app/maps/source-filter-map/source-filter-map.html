@@ -1,0 +1,78 @@
+<section class="stats" aria-label="Mesures">
+  <h2>A · <code>[filter]</code> sur la source</h2>
+  <dl>
+    <dt>Dernière mise à jour</dt>
+    <dd>{{ lastUpdateMs() ?? '…' }} ms</dd>
+    <dt>Source supprimée puis recréée</dt>
+    <dd [class.warn]="sourceRecreations() > 0">{{ sourceRecreations() }} fois</dd>
+    <dt>Points retenus</dt>
+    <dd>inconnu</dd>
+  </dl>
+  <p class="note">
+    Chaque changement de filtre supprime la source et sa couche, puis les recrée avec tout le
+    jeu de données. Pour afficher un nombre de résultats, il faudrait refaire le filtre en JS.
+  </p>
+</section>
+
+<mgl-map
+  [mapStyle]="config.style"
+  [zoom]="config.zoom"
+  [center]="config.center"
+  (mapLoad)="onMapLoad($event)"
+  (idle)="onIdle()"
+>
+  <!--
+    `data` est l'objet déjà chargé (pas d'URL : pas de nouvelle requête au refresh).
+    Quand `filter` change, ngx-maplibre-gl appelle refresh() : removeSource + addSource.
+  -->
+  <mgl-geojson-source
+    [id]="sourceId"
+    [data]="events()"
+    [filter]="filterExpression()"
+    [cluster]="true"
+    [clusterRadius]="config.clusterRadius"
+    [clusterMaxZoom]="config.clusterMaxZoom"
+  />
+
+  <mgl-control mglNavigation position="top-right" />
+
+  <mgl-markers-for-clusters
+    [source]="sourceId"
+    [markerOptions]="{ anchor: 'bottom', subpixelPositioning: false }"
+    [clusterMarkerOptions]="{ anchor: 'center' }"
+  >
+    <ng-template mglPoint let-feature>
+      <app-event-pin
+        [category]="feature.properties.category"
+        [eventTitle]="feature.properties.title"
+        (click)="selectPoint(feature)"
+      />
+    </ng-template>
+    <ng-template mglClusterPoint let-feature>
+      <app-cluster-bubble
+        [count]="feature.properties.point_count"
+        (click)="zoomToCluster(feature)"
+      />
+    </ng-template>
+  </mgl-markers-for-clusters>
+
+  @if (selected(); as sel) {
+    <mgl-popup [lngLat]="sel.lngLat" [offset]="popupOffset" [maxWidth]="'300px'" (popupClose)="selected.set(null)">
+      <div class="popup">
+        <h3>{{ sel.properties.title }}</h3>
+        <div class="meta">
+          <span class="tag" [style.background]="categoryById[sel.properties.category].color">
+            {{ categoryById[sel.properties.category].label }}
+          </span>
+          <span>
+            {{ formatDate(sel.properties.start) }}
+            @if (sel.properties.end !== sel.properties.start) {
+              → {{ formatDate(sel.properties.end) }}
+            }
+          </span>
+        </div>
+        <p>{{ sel.properties.description }}</p>
+      </div>
+    </mgl-popup>
+  }
+</mgl-map>

@@ -1,0 +1,109 @@
+import { Directive, Signal, effect, input, signal, untracked } from '@angular/core';
+import type { GeoJSONSource, Map as MaplibreMap, MapGeoJSONFeature, Offset, Source } from 'maplibre-gl';
+import { EventFilters } from '../../core/event-filters';
+import { CATEGORY_BY_ID, EVENTS_SOURCE_ID, EventCollection, EventProperties } from '../../core/event.model';
+import { MAP_CONFIG } from './map-config';
+
+export interface SelectedEvent {
+  lngLat: [number, number];
+  properties: EventProperties;
+}
+
+/**
+ * Tout ce qui est commun aux deux cartes : interactions (popup, zoom sur cluster)
+ * et mesures affichées dans le bandeau. Chaque sous-classe ne diffère que par la
+ * façon dont elle lie `mgl-geojson-source` (voir leurs templates).
+ */
+@Directive()
+export abstract class BaseEventsMap {
+  readonly events = input.required<EventCollection>();
+  readonly filters = input.required<EventFilters>();
+
+  protected readonly config = MAP_CONFIG;
+  protected readonly sourceId = EVENTS_SOURCE_ID;
+  protected readonly categoryById = CATEGORY_BY_ID;
+  /** Décalage de la popup selon le côté où MapLibre la place, pour ne pas couvrir l'épingle (30 px). */
+  protected readonly popupOffset: Offset = {
+    top: [0, 4],
+    'top-left': [0, 4],
+    'top-right': [0, 4],
+    bottom: [0, -32],
+    'bottom-left': [0, -32],
+    'bottom-right': [0, -32],
+    left: [12, -16],
+    right: [-12, -16],
+    center: [0, -16],
+  };
+
+  protected readonly selected = signal<SelectedEvent | null>(null);
+
+  /** Durée entre le dernier changement d'entrée et le `idle` suivant de la carte. */
+  protected readonly lastUpdateMs = signal<number | null>(null);
+  /** Nombre de fois où l'instance de la source a changé (suppression puis recréation). */
+  protected readonly sourceRecreations = signal(0);
+
+  /** Nombre de points après filtrage, si la carte le connaît sans calcul supplémentaire. */
+  abstract readonly visibleCount: Signal<number | null>;
+
+  private map?: MaplibreMap;
+  private pendingSince: number | null = null;
+  private knownSource?: Source;
+
+  constructor() {
+    effect(() => {
+      this.filters();
+      this.events();
+      untracked(() => {
+        this.pendingSince = performance.now();
+        // Le point sélectionné peut avoir été filtré.
+        this.selected.set(null);
+      });
+    });
+  }
+
+  protected onMapLoad(map: MaplibreMap): void {
+    this.map = map;
+  }
+
+  protected onIdle(): void {
+    const map = this.map;
+    if (!map) return;
+    const source = map.getSource(this.sourceId);
+    if (!source || !map.isSourceLoaded(this.sourceId)) return;
+
+    if (this.knownSource && source !== this.knownSource) {
+      this.sourceRecreations.update((n) => n + 1);
+    }
+    this.knownSource = source;
+
+    if (this.pendingSince !== null) {
+      this.lastUpdateMs.set(Math.round(performance.now() - this.pendingSince));
+      this.pendingSince = null;
+    }
+  }
+
+  protected selectPoint(feature: MapGeoJSONFeature): void {
+    if (feature.geometry.type !== 'Point') return;
+    this.selected.set({
+      lngLat: feature.geometry.coordinates as [number, number],
+      properties: feature.properties as EventProperties,
+    });
+  }
+
+  protected async zoomToCluster(feature: MapGeoJSONFeature): Promise<void> {
+    const map = this.map;
+    if (!map || feature.geometry.type !== 'Point') return;
+    const source = map.getSource<GeoJSONSource>(this.sourceId);
+    if (!source) return;
+    const zoom = await source.getClusterExpansionZoom(feature.properties['cluster_id']);
+    map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
+  }
+
+  protected formatDate(iso: string): string {
+    return new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+}

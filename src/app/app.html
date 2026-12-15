@@ -1,0 +1,36 @@
+<header class="app-header">
+  <h1>Filtrer des points clusterisés</h1>
+  <div class="approach" role="radiogroup" aria-label="Approche de filtrage">
+    @for (a of approaches; track a.id) {
+      <label class="approach-option" [title]="a.hint">
+        <input
+          type="radio"
+          name="approach"
+          [value]="a.id"
+          [checked]="store.approach() === a.id"
+          (change)="store.approach.set(a.id)"
+        />
+        {{ a.label }}
+      </label>
+    }
+  </div>
+</header>
+
+<app-filters-panel />
+
+<main class="map-area">
+  @if (store.error()) {
+    <p class="status error">Impossible de charger data/events.geojson.</p>
+  } @else if (store.loading()) {
+    <p class="status">Chargement des événements…</p>
+  } @else {
+    @switch (store.approach()) {
+      @case ('source-filter') {
+        <app-source-filter-map [events]="store.events()" [filters]="store.filters()" />
+      }
+      @case ('data-filter') {
+        <app-data-filter-map [events]="store.events()" [filters]="store.filters()" />
+      }
+    }
+  }
+</main>
