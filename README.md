@@ -32,6 +32,28 @@ La marge et le filtrage par l'emprise sont nécessaires : sans marge, des points
 dans un cluster centré hors écran manquent ; sans le filtrage, un cluster au bord apporte des
 points hors écran.
 
+## Correctif temporaire de `mgl-markers-for-clusters`
+
+La 22.3.3 de ngx-maplibre-gl recalcule les marqueurs HTML sur `data` et `moveend`, avant que la
+frame suivante soit dessinée : après un `easeTo` (clic sur un cluster), les marqueurs restent
+périmés. Le correctif de [maplibre/ngx-maplibre-gl#375](https://github.com/maplibre/ngx-maplibre-gl/pull/375)
+(attendre le `render` suivant) est appliqué par `patch-package` au `postinstall`
+(`patches/@maplibre+ngx-maplibre-gl+22.3.3.patch`).
+
+Mesuré image par image (marqueurs HTML vs `queryRenderedFeatures`), 3 essais par scénario :
+
+| | sans correctif | avec correctif |
+|---|---|---|
+| Marqueurs périmés après clic cluster, carte au repos (A et B) | 3/3 | 0/3 |
+| Frames sans aucun marqueur après un changement de filtre, A | 1 sur 6 changements | 2 sur 6 changements |
+| Frames sans aucun marqueur après un changement de filtre, B | 0 | 0 |
+
+Le clignotement de A ne vient pas de ce bug mais de la suppression puis recréation de la source et
+de sa couche à chaque changement de filtre.
+
+À retirer dès qu'une version publiée contient le correctif : supprimer `patches/`, le script
+`postinstall` et `patch-package`, puis mettre à jour `@maplibre/ngx-maplibre-gl`.
+
 ## Lancer
 
 ```bash

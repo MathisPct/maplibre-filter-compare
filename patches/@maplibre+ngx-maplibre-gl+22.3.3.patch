@@ -1,0 +1,16 @@
+diff --git a/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs b/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs
+index f63bc7b..cb4505c 100644
+--- a/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs
++++ b/node_modules/@maplibre/ngx-maplibre-gl/fesm2022/maplibre-ngx-maplibre-gl.mjs
+@@ -4596,7 +4596,10 @@ var MarkersForClustersComponent = class MarkersForClustersComponent {
+ 		this.layerId = `mgl-markers-for-clusters-${uniqId++}`;
+ 		afterNextRender(() => {
+ 			const clusterDataUpdate = () => fromEvent(this.mapService.mapInstance, "data").pipe(filter((e) => e.sourceId === this.source() && e.sourceDataType !== "metadata" && this.mapService.mapInstance.isSourceLoaded(this.source())));
+-			this.mapService.mapCreated$.pipe(switchMap(clusterDataUpdate), switchMap(() => merge(fromEvent(this.mapService.mapInstance, "move"), fromEvent(this.mapService.mapInstance, "moveend")).pipe(startWith(void 0)))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
++			// Correctif de https://github.com/maplibre/ngx-maplibre-gl/pull/375 : après un chargement de tuiles
++			// ou un arrêt de caméra, queryRenderedFeatures ne voit les nouvelles tuiles qu'après la frame suivante.
++			const nextRender = () => fromEvent(this.mapService.mapInstance, "render").pipe(take(1));
++			this.mapService.mapCreated$.pipe(switchMap(clusterDataUpdate), switchMap(() => merge(nextRender(), fromEvent(this.mapService.mapInstance, "move"), fromEvent(this.mapService.mapInstance, "moveend").pipe(switchMap(nextRender))))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+ 				this.ngZone.run(() => {
+ 					this.updateCluster();
+ 				});
