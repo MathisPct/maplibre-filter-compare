@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import {
   ControlComponent,
   GeoJSONSourceComponent,
@@ -10,7 +10,6 @@ import {
   PointDirective,
   PopupComponent,
 } from '@maplibre/ngx-maplibre-gl';
-import { buildFilterExpression } from '../../core/event-filters';
 import { BaseEventsMap } from '../shared/base-events-map';
 import { ClusterBubble } from '../shared/cluster-bubble';
 import { EventPin } from '../shared/event-pin';
@@ -38,8 +37,6 @@ import { EventPin } from '../shared/event-pin';
   styleUrl: '../shared/events-map.css',
 })
 export class SourceFilterMap extends BaseEventsMap {
-  protected readonly filterExpression = computed(() => buildFilterExpression(this.filters()));
-
   /** La carte ne connaît pas le nombre de points retenus : il faudrait refaire le filtre en JS. */
   readonly visibleCount = signal<number | null>(null).asReadonly();
 }

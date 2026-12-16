@@ -1,8 +1,9 @@
-import { Directive, Signal, effect, inject, input, signal, untracked } from '@angular/core';
+import { Directive, Signal, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import type { GeoJSONSource, Map as MaplibreMap, MapGeoJSONFeature, Offset, Source } from 'maplibre-gl';
-import { EventFilters } from '../../core/event-filters';
+import { EventFilters, buildFilterExpression } from '../../core/event-filters';
 import { EventsStore } from '../../core/events.store';
 import { CATEGORY_BY_ID, EVENTS_SOURCE_ID, EventCollection, EventProperties } from '../../core/event.model';
+import { compileFilter } from './filter-matcher';
 import { MAP_CONFIG } from './map-config';
 import { visibleIdsFromMap } from './visible-ids';
 
@@ -41,6 +42,9 @@ export abstract class BaseEventsMap {
     center: [0, -16],
   };
 
+  /** Expression MapLibre des filtres : passée à la source par la carte A, utilisée par les deux cartes pour la popup. */
+  protected readonly filterExpression = computed(() => buildFilterExpression(this.filters()));
+
   protected readonly selected = signal<SelectedEvent | null>(null);
 
   /** Durée entre le dernier changement d'entrée et le `idle` suivant de la carte. */
@@ -57,13 +61,25 @@ export abstract class BaseEventsMap {
   private idsRun = 0;
 
   constructor() {
+    // Nouvelles données : le point sélectionné peut ne plus exister.
     effect(() => {
-      this.filters();
       this.events();
       untracked(() => {
         this.pendingSince = performance.now();
-        // Le point sélectionné peut avoir été filtré.
         this.selected.set(null);
+      });
+    });
+
+    // Nouveaux filtres : la popup ne reste ouverte que si son événement passe encore le filtre.
+    effect(() => {
+      const filter = this.filterExpression();
+      untracked(() => {
+        this.pendingSince = performance.now();
+        const sel = this.selected();
+        if (!sel) return;
+        // Pas de carte : rien de sélectionné en principe ; dans le doute, on ferme.
+        const keep = this.map ? compileFilter(this.map, filter)(sel.properties) : false;
+        if (!keep) this.selected.set(null);
       });
     });
 

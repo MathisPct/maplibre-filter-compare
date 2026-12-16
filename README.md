@@ -32,6 +32,46 @@ La marge et le filtrage par l'emprise sont nécessaires : sans marge, des points
 dans un cluster centré hors écran manquent ; sans le filtrage, un cluster au bord apporte des
 points hors écran.
 
+## Popup de l'événement sélectionné après un changement de filtre
+
+La popup ne doit rester ouverte que si son événement passe encore les filtres. Le filtre de la
+carte A n'existe qu'en expression MapLibre (`buildFilterExpression`) : il faut donc l'évaluer en
+JS sur les propriétés de l'événement, ce que fait `featureFilter` de
+`@maplibre/maplibre-gl-style-spec`. Mais `maplibre-gl` ne l'exporte pas : `maplibre-gl.mjs` est un
+fichier unique qui embarque sa propre copie du style-spec et n'en réexporte que les types.
+Importer le paquet style-spec ajoute donc une seconde copie du moteur d'expressions.
+
+Pistes mesurées (`ng build` de production ; `main.js` d'origine : 1 380 145 o, 386 606 o gzip ;
+les écarts comprennent le code de la popup) :
+
+| Piste | Bundle initial | Chargé à la demande | Moteur | Remarques |
+|---|---|---|---|---|
+| `import { featureFilter } from '@maplibre/maplibre-gl-style-spec'` | +79,6 Ko (+24,3 Ko gzip) | – | 2ᵉ copie, version à aligner | API publique ; dépendance directe à ajouter |
+| `import('@maplibre/maplibre-gl-style-spec')` | 0 | 165 Ko (41,9 Ko gzip) | 2ᵉ copie | pas de tree-shaking : tout le paquet part |
+| `import('./reexport')`, un module local qui ne réexporte que `featureFilter` | 0 | 78 Ko (23,7 Ko gzip) | 2ᵉ copie | asynchrone : la popup se ferme après le chargement |
+| **`_featureFilter` d'une couche invisible** (retenue) | +0,6 Ko (+0,3 Ko gzip) | – | celui de la carte | champ interne, mais typé dans `maplibre-gl.d.ts` |
+| Évaluateur maison (`all`, `in`, `get`, `<=`…) | +1,0 Ko (+0,4 Ko gzip) | – | réécrit | à tenir à jour avec `buildFilterExpression` |
+| Prédicat JS (`createEventPredicate`) | 0, déjà là pour B | – | réécrit | 2ᵉ implémentation de la même logique |
+| ID sélectionné parmi les IDs lus dans la carte (`store.mapIds`) | ≈ 0 | – | résultat affiché | non mesuré ; asynchrone (au `idle`), limité à l'emprise visible |
+
+Retenue : `compileFilter` (`src/app/maps/shared/filter-matcher.ts`). Chaque couche MapLibre garde
+`featureFilter(layer.filter)` dans `_featureFilter`. On pose l'expression sur une couche invisible
+branchée sur une source vide, puis on appelle `_featureFilter.filter({ zoom: 0 }, { type: 1, properties })`,
+comme le worker le fait pour le `filter` d'une source GeoJSON. Résultat : aucune seconde copie du
+moteur et, de fait, le même moteur et la même version que la carte. Le préfixe `_` signale un
+détail interne : s'il est renommé, la compilation casse, il n'y a pas d'erreur silencieuse. Si on
+refuse ce risque, la solution de repli est l'`import()` du module local de réexport. Limites : les
+expressions qui dépendent de la géométrie (`geometry-type`, `within`, `distance`) ne sont pas gérées.
+
+Vérifications :
+
+- **Parité.** Dans Chromium, 302 combinaisons de filtres × 3000 événements, soit 906 000 évaluations :
+  0 écart avec `featureFilter` du style-spec, 0 écart avec `createEventPredicate`. Compilation
+  ≈ 0,13 ms.
+- **Comportement.** Testé sur A et B, une popup ouverte : elle reste ouverte si on décoche une autre
+  catégorie ou si le texte correspond encore, et se ferme si on décoche sa catégorie ou si le texte
+  ne correspond plus. Avant, elle se fermait à chaque changement de filtre.
+
 ## Synchronisation de `mgl-markers-for-clusters`
 
 Jusqu'à la 22.3.3, ngx-maplibre-gl recalculait les marqueurs HTML sur `data` et `moveend`, avant
@@ -91,7 +131,8 @@ src/app/
   filters-panel/          panneau de filtres pliable
   events-in-view/         liste des événements filtrés visibles + IDs
   maps/
-    shared/               classe de base (popup, zoom cluster, mesures), marqueurs, styles
+    shared/               classe de base (popup, zoom cluster, mesures), marqueurs, styles,
+                          filter-matcher.ts (expression évaluée en JS avec le moteur de la carte)
     source-filter-map/    approche A
     data-filter-map/      approche B
 ```
