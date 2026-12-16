@@ -6,8 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "postinstall": "patch-package"
+    "test": "ng test"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -18,7 +17,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
-    "@maplibre/ngx-maplibre-gl": "^22.3.3",
+    "@maplibre/ngx-maplibre-gl": "^22.3.4",
     "maplibre-gl": "^6.22.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -28,7 +27,6 @@
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.0",
     "@types/geojson": "^7946.0.16",
-    "patch-package": "^8.0.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2"
   }
